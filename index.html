@@ -14,7 +14,6 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon-48.png">
-
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
 <style>
@@ -1995,7 +1994,6 @@ async function shopTap(k){SFX.click();const it=ITEMS[k];
 let CH=null;
 function goChallenge(){SFX.click();show('s-chlist');$('#ch-count').textContent=MISS.length?`まちがえた もんだい：${MISS.length}もん`:'';
  $('#ch-list').innerHTML=MISS.length?MISS.map((q,i)=>`<button class="panelrow chrow" onclick="chOpen(${i})"><span class="rmode ${q.b!=null?'mk':(q.op==='+'?'add':'mul')}">${q.b!=null?'□':(q.op==='+'?'＋':'×')}</span><span class="chq">${q.b!=null?q.v.map((x,j)=>j===q.b?'□':x).join(` ${q.op} `)+' = '+q.v.reduce((a,c)=>a+c,0):q.v.join(` ${q.op} `)+' = ?'}</span><span class="chgo">チャレンジ ▶</span></button>`).join(''):'<div class="empty">まちがえた もんだいは ないよ！<br>すごい！ 🎉</div>';playBGM('title')}
-<script>if("serviceWorker" in navigator&&location.protocol==="https:"){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
 async function chOpen(i){SFX.click();CH={q:MISS[i],input:'',busy:true};show('s-chplay');await sleep(50);await showFormula($('#ch-formula'),CH.q.v,CH.q.op,true,CH.q.b??null);CH.busy=false}
 async function chKey(k){if(!CH||CH.busy)return;SFX.key();const f=$('#ch-formula');
  if(k==='ok'){if(!CH.input)return;CH.busy=true;
@@ -2041,5 +2039,6 @@ initStatic();if(store.get('sbk_theme','classic')==='pastel'){$('#app').classList
 cloudInit();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitAll(document.body));
 </script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:"){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
 </body>
 </html>
