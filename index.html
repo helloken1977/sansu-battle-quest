@@ -973,7 +973,7 @@ let gestured=false;
 function A(){
  if(!actx){if(!gestured)return null;const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
   try{actx=new C({latencyHint:'balanced'})}catch(e){actx=new C()}actx._born=performance.now();const comp=actx.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=10;comp.ratio.value=8;comp.attack.value=.003;comp.release.value=.2;comp.connect(actx.destination);master=actx.createGain();master.gain.value=muted?0:.85;master.connect(comp);
-  actx.onstatechange=function(){const c=this;if(c!==actx)return;dlog('音: '+c.state);if(c.state!=='running'&&c.state!=='closed'&&gestured&&!document.hidden&&!PAUSED)setTimeout(()=>{if(!ttsBusy())try{c.resume()}catch(e){}},250)};
+  actx.onstatechange=function(){const c=this;if(c!==actx)return;dlog('音: '+c.state);if(c.state==='interrupted')INTR=true;if(c.state!=='running'&&c.state!=='closed'&&gestured&&!document.hidden&&!PAUSED)setTimeout(()=>{if(!ttsBusy())try{c.resume()}catch(e){}},250)};
   bgmGain=actx.createGain();bgmGain.gain.value=.1;bgmGain.connect(master);}
  if(actx.state!=='running'&&!ttsBusy())actx.resume().catch(()=>{});
  return actx;
@@ -983,14 +983,15 @@ function silentWav(){const sr=8000,n=800,buf=new ArrayBuffer(44+n),v=new DataVie
  let b='';new Uint8Array(buf).forEach(x=>b+=String.fromCharCode(x));return 'data:audio/wav;base64,'+btoa(b)}
 let silentEl=null;
 /* 消音スイッチに関係なく、すべての音（BGM・効果音・読み上げ）を鳴らす */
-try{if(window.top===window&&navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
-const DLOG=[];function dlog(m){DLOG.push(new Date().toTimeString().slice(0,8)+' '+m);if(DLOG.length>30)DLOG.shift();if(window.__dbgRender)__dbgRender()}
+function setSession(){try{if(window.top===window&&navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}}setSession();let INTR=false;
+const DLOG=[];function dlog(m){DLOG.push(new Date().toTimeString().slice(0,8)+' '+m);if(DLOG.length>60)DLOG.shift();if(window.__dbgRender)__dbgRender()}
 let AUD_BAD=false;
 function rebuildAudio(){dlog('音: つくりなおし');const keep=bgm.name||bgm.pending;stopBGM();try{if(actx)actx.close()}catch(e){}actx=null;master=null;bgmGain=null;nbuf=null;AUD_BAD=false;
  const c=A();if(c){try{c.resume()}catch(e){}}if(keep)bgm.pending=keep;return c}
 function ttsBusy(){return !!(SQ.cur||SQ.q.length)}
 let NEED_REBUILD=false;
-function unlockAudio(){gestured=true;if(PAUSED||ttsBusy())return;
+function unlockAudio(){gestured=true;if(PAUSED||ttsBusy())return;setSession();
+ if(INTR&&actx&&!NEED_REBUILD&&!AUD_BAD){INTR=false;const c0=actx;dlog('音: タップで再接続');try{c0.suspend().catch(()=>{})}catch(e){}try{c0.resume().catch(()=>{})}catch(e){}}
  if(NEED_REBUILD||AUD_BAD){NEED_REBUILD=false;rebuildAudio()}
  const c=A();if(!c)return;
  if(c.state!=='running'){try{const pr=c.resume();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}
@@ -1119,7 +1120,7 @@ function pickVoice(lang,g){const vs=TTS.voices.filter(v=>(v.lang||'').toLowerCas
  if(g==='m')return vs.find(v=>M.test(v.name))||vs.find(v=>!F.test(v.name))||vs[0];
  return vs.find(v=>F.test(v.name))||vs.find(v=>!M.test(v.name))||vs[0];}
 var SQ={q:[],cur:null,tm:null},SKIPN=0;let TTS_FAIL=0;const UTTS=[];
-function afterSpeech(){setTimeout(()=>{if(ttsBusy()||PAUSED||document.hidden)return;
+function afterSpeech(){setTimeout(()=>{if(ttsBusy()||PAUSED||document.hidden)return;setSession();
  if(actx&&actx.state!=='running'){try{actx.resume().catch(()=>{})}catch(e){}}
  if(silentEl&&silentEl.paused&&gestured)silentEl.play().catch(()=>{});
  if(bgm.pending&&!bgm.timer){const p=bgm.pending;bgm.pending=null;playBGM(p)}},250)}
