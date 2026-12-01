@@ -979,7 +979,7 @@ function A(){
 function silentWav(){const sr=8000,n=800,buf=new ArrayBuffer(44+n),v=new DataView(buf);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);for(let i=0;i<n;i++)v.setUint8(44+i,128);
  let b='';new Uint8Array(buf).forEach(x=>b+=String.fromCharCode(x));return 'data:audio/wav;base64,'+btoa(b)}
-let silentEl=null;
+let silentEl=null;const HAS_AS=!!(navigator.audioSession);try{if(HAS_AS)navigator.audioSession.type='playback'}catch(e){}
 let AUD_BAD=false;
 function rebuildAudio(){const keep=bgm.name||bgm.pending;stopBGM();try{if(actx)actx.close()}catch(e){}actx=null;master=null;bgmGain=null;nbuf=null;AUD_BAD=false;
  const c=A();if(c){try{c.resume()}catch(e){}}if(keep)bgm.pending=keep;return c}
@@ -991,7 +991,7 @@ function unlockAudio(){gestured=true;if(PAUSED)return;
  if(c.state!=='running'){try{const pr=c.resume();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}
   setTimeout(()=>{if(actx===c&&c.state!=='running'&&!PAUSED&&!document.hidden&&!ttsBusy())AUD_BAD=true},1200)}
  try{const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0)}catch(e){}
- try{if(!silentEl){silentEl=new Audio(silentWav());silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.setAttribute('webkit-playsinline','')}
+ if(!HAS_AS)try{if(!silentEl){silentEl=new Audio(silentWav());silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.setAttribute('webkit-playsinline','')}
   if(silentEl.paused)silentEl.play().catch(()=>{})}catch(e){}
  if(bgm.pending&&!bgm.timer){const p=bgm.pending;bgm.pending=null;playBGM(p)}
 }
@@ -1115,13 +1115,22 @@ function pickVoice(lang,g){const vs=TTS.voices.filter(v=>(v.lang||'').toLowerCas
  const F=/female|kyoko|haruka|nanami|ayumi|o-ren|mizuki|sayaka|samantha|karen|moira|zira|aria|jenny|siri|google 日本語/i;
  if(g==='m')return vs.find(v=>M.test(v.name))||vs.find(v=>!F.test(v.name))||vs[0];
  return vs.find(v=>F.test(v.name))||vs.find(v=>!M.test(v.name))||vs[0];}
-function say(text,o={}){if(!TTS.ok||muted)return;try{if(o.cancel)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=o.lang||'en-US';const v=pickVoice((o.lang||'en-US').slice(0,2).toLowerCase(),o.g||'m');if(v)u.voice=v;u.pitch=o.pitch??1;u.rate=o.rate??1;u.volume=1;u.onend=u.onerror=()=>{if(actx&&actx.state!=='running')try{actx.resume()}catch(e){}};speechSynthesis.speak(u)}catch(e){}}
+const UTTS=[];let TTS_FAIL=0;
+function speakNow(u){try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){}
+ let started=false;u.onstart=()=>{started=true;TTS_FAIL=0};
+ const done=()=>{const i=UTTS.indexOf(u);if(i>=0)UTTS.splice(i,1);if(actx&&actx.state!=='running'&&!PAUSED)try{actx.resume()}catch(e){}};
+ u.onend=done;u.onerror=e=>{done();if(e&&e.error&&e.error!=='interrupted'&&e.error!=='canceled'){TTS_FAIL++;TTS.unlocked=false}};
+ UTTS.push(u);if(UTTS.length>12)UTTS.splice(0,UTTS.length-12);
+ speechSynthesis.speak(u);
+ setTimeout(()=>{if(!started&&UTTS.includes(u)&&!speechSynthesis.speaking){TTS_FAIL++;TTS.unlocked=false;try{speechSynthesis.cancel()}catch(e){}}},2500)}
+function say(text,o={}){if(!TTS.ok||muted||PAUSED)return;try{const u=new SpeechSynthesisUtterance(text);u.lang=o.lang||'en-US';const v=pickVoice((o.lang||'en-US').slice(0,2).toLowerCase(),o.g||'m');if(v)u.voice=v;u.pitch=Math.max(.1,Math.min(2,o.pitch??1));u.rate=o.rate??1;u.volume=1;
+ if(o.cancel&&(speechSynthesis.speaking||speechSynthesis.pending)){speechSynthesis.cancel();setTimeout(()=>{if(!PAUSED)speakNow(u)},90)}else speakNow(u)}catch(e){}}
 const isPastel=()=>{const a=document.getElementById('app');return !!(a&&a.classList.contains('pastel'))};
 const sayMan=t=>isPastel()?say(t,{lang:'en-US',g:'f',pitch:1.75,rate:.95,cancel:true}):say(t,{lang:'en-US',g:'m',pitch:.15,rate:.78,cancel:true});
 const sayGirl=t=>say(t,{lang:'ja-JP',g:'f',pitch:isPastel()?1.8:1.35,rate:.8});
 const sayWitch=t=>say(t,{lang:'ja-JP',g:'f',pitch:isPastel()?1.9:1.8,rate:isPastel()?1.05:.95,cancel:true});
 ['touchstart','touchend','pointerup','mousedown','click','keydown'].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
-document.addEventListener('pointerdown',e=>{unlockAudio();if(e.target.closest&&e.target.closest('button')){SFX.poyon();if(!e.target.closest('.k'))vib(12);else if(navigator.vibrate)vib(12)}if(TTS.ok&&!TTS.unlocked){TTS.unlocked=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}},true);
+document.addEventListener('pointerdown',e=>{unlockAudio();if(e.target.closest&&e.target.closest('button')){SFX.poyon();if(!e.target.closest('.k'))vib(12);else if(navigator.vibrate)vib(12)}if(TTS.ok&&!TTS.unlocked&&!speechSynthesis.speaking){TTS.unlocked=true;try{speechSynthesis.cancel();if(speechSynthesis.paused)speechSynthesis.resume();const u=new SpeechSynthesisUtterance(' ');u.volume=0;UTTS.push(u);u.onend=()=>{const i=UTTS.indexOf(u);if(i>=0)UTTS.splice(i,1)};speechSynthesis.speak(u)}catch(e){}}},true);
 function toggleTheme(){const on=!$('#app').classList.contains('pastel');$('#app').classList.toggle('pastel',on);store.set('sbk_theme',on?'pastel':'classic');SFX.buy();toast(on?'パステル デザインに チェンジ！':'クラシック デザインに チェンジ！');$('#theme').textContent=on?'🌙':'🎨'}
 function toggleMute(){muted=!muted;store.set('sbk_mute',muted);$('#mute').textContent=muted?'🔇':'🔊';if(master)master.gain.value=muted?0:.9;if(muted&&TTS.ok)speechSynthesis.cancel()}
 
@@ -1967,7 +1976,7 @@ function goSleep(){persist();cloudFlush();if(PAUSED)return;PAUSED=true;$('#app')
 function wake(){if(!PAUSED)return;PAUSED=false;$('#app').classList.remove('paused');$('#sleepov').classList.remove('on');
  try{if(TTS.ok){speechSynthesis.cancel();speechSynthesis.resume()}}catch(e){}
  if(silentEl){try{silentEl.pause();silentEl.currentTime=0}catch(e){}}
- NEED_REBUILD=true;if(SLEEP_BGM){stopBGM();bgm.pending=SLEEP_BGM}SLEEP_BGM=null}
+ NEED_REBUILD=true;TTS.unlocked=false;if(SLEEP_BGM){stopBGM();bgm.pending=SLEEP_BGM}SLEEP_BGM=null}
 window.addEventListener('pagehide',goSleep);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)goSleep();else setTimeout(wake,60)});
 window.addEventListener('pageshow',()=>{if(!document.hidden)setTimeout(wake,60)});
