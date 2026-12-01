@@ -970,8 +970,8 @@ let actx=null,master=null,bgmGain=null,nbuf=null,muted=store.get('sbk_mute',fals
 let gestured=false;
 function A(){
  if(!actx){if(!gestured)return null;const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
-  try{actx=new C({latencyHint:'interactive'})}catch(e){actx=new C()}const comp=actx.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=10;comp.ratio.value=8;comp.attack.value=.003;comp.release.value=.2;comp.connect(actx.destination);master=actx.createGain();master.gain.value=muted?0:.85;master.connect(comp);
-  actx.onstatechange=()=>{if(actx.state!=='running'&&gestured&&!document.hidden&&!PAUSED)setTimeout(()=>{try{actx.resume()}catch(e){}},150)};
+  try{actx=new C({latencyHint:'interactive'})}catch(e){actx=new C()}actx._born=performance.now();const comp=actx.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=10;comp.ratio.value=8;comp.attack.value=.003;comp.release.value=.2;comp.connect(actx.destination);master=actx.createGain();master.gain.value=muted?0:.85;master.connect(comp);
+  actx.onstatechange=function(){const c=this;if(c!==actx)return;if(c.state==='interrupted')AUD_BAD=true;if(c.state!=='running'&&c.state!=='closed'&&gestured&&!document.hidden&&!PAUSED)setTimeout(()=>{try{c.resume()}catch(e){}},150)};
   bgmGain=actx.createGain();bgmGain.gain.value=.1;bgmGain.connect(master);}
  if(actx.state!=='running')actx.resume().catch(()=>{});
  return actx;
@@ -984,7 +984,7 @@ let AUD_BAD=false;
 function rebuildAudio(){const keep=bgm.name||bgm.pending;stopBGM();try{if(actx)actx.close()}catch(e){}actx=null;master=null;bgmGain=null;nbuf=null;AUD_BAD=false;
  const c=A();if(c){try{c.resume()}catch(e){}}if(keep)bgm.pending=keep;return c}
 function unlockAudio(){gestured=true;if(PAUSED)return;
- if(AUD_BAD)rebuildAudio();
+ if(AUD_BAD||(actx&&actx.state!=='running'&&performance.now()-(actx._born||0)>600))rebuildAudio();
  const c=A();if(!c)return;
  if(c.state!=='running'){try{const pr=c.resume();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}
   setTimeout(()=>{if(actx===c&&c.state!=='running'&&!PAUSED&&!document.hidden)AUD_BAD=true},300)}
@@ -993,7 +993,11 @@ function unlockAudio(){gestured=true;if(PAUSED)return;
   if(silentEl.paused)silentEl.play().catch(()=>{})}catch(e){}
  if(bgm.pending&&!bgm.timer){const p=bgm.pending;bgm.pending=null;playBGM(p)}
 }
-setInterval(()=>{if(actx&&gestured&&actx.state!=='running'&&!document.hidden&&!PAUSED){try{actx.resume()}catch(e){}}},800);
+let _actT=-1,_actStall=0;
+setInterval(()=>{if(!actx||!gestured||document.hidden||PAUSED){_actT=-1;_actStall=0;return}
+ if(actx.state!=='running'){try{actx.resume()}catch(e){}_actT=-1;return}
+ const t=actx.currentTime;if(t===_actT){if(++_actStall>=2)AUD_BAD=true}else _actStall=0;_actT=t;
+ if(silentEl&&silentEl.paused&&!muted)silentEl.play().catch(()=>{})},800);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&gestured&&!PAUSED){try{actx.resume()}catch(e){}if(silentEl&&silentEl.paused)silentEl.play().catch(()=>{})}});
 function noiseBuf(c){if(!nbuf){nbuf=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const a=nbuf.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;}return nbuf}
 function osc(f,d,type='sine',v=.2,t=0,f2=null,dest=null){const c=A();if(!c)return;const st=c.currentTime+Math.max(0,t);
@@ -1964,8 +1968,8 @@ function goSleep(){persist();cloudFlush();if(PAUSED)return;PAUSED=true;$('#app')
 function wake(){if(!PAUSED)return;PAUSED=false;$('#app').classList.remove('paused');$('#sleepov').classList.remove('on');
  try{if(TTS.ok){speechSynthesis.cancel();speechSynthesis.resume()}}catch(e){}
  if(silentEl){try{silentEl.pause();silentEl.currentTime=0}catch(e){}}
- rebuildAudio();unlockAudio();if(SLEEP_BGM)playBGM(SLEEP_BGM);SLEEP_BGM=null;
- setTimeout(()=>{if(actx&&actx.state!=='running'&&!PAUSED)AUD_BAD=true},400)}
+ AUD_BAD=true;if(SLEEP_BGM){stopBGM();bgm.pending=SLEEP_BGM}SLEEP_BGM=null;
+ if(actx){try{actx.resume()}catch(e){}}if(silentEl&&!muted)silentEl.play().catch(()=>{})}
 window.addEventListener('pagehide',goSleep);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)goSleep();else setTimeout(wake,60)});
 window.addEventListener('pageshow',()=>{if(!document.hidden)setTimeout(wake,60)});
