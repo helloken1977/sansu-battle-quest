@@ -722,6 +722,8 @@ button{font-family:inherit;cursor:pointer}
 .rc-its{display:flex;flex-wrap:wrap;gap:4px}.rc-it{display:inline-flex;align-items:center;gap:1px}.rc-it svg,.rc-it img{width:20px;height:20px}.rc-it small{font-size:12px;font-weight:800}
 .rc-no{opacity:.6;font-size:12px}
 .pastel .hb-tap{color:#3f86d8;border-color:#a8d2ff}.pastel .rc-row{background:#fff;border-color:#cfe2ff}.pastel .rc-st b,.pastel .rc-clr{color:#3f86d8}
+#dbg{display:none;position:fixed;left:6px;right:6px;bottom:6px;z-index:99999;background:#000e;color:#fff;font:12px/1.45 monospace;padding:8px;border-radius:10px;max-height:60vh;overflow:auto;border:2px solid #ffd76a}
+#dbg button{font:12px sans-serif;padding:6px 8px;margin:3px 2px;border-radius:8px;border:0;background:#ffd76a;color:#000}#dbg pre{white-space:pre-wrap;margin:6px 0 0}
 </style>
 </head>
 <body>
@@ -971,7 +973,7 @@ let gestured=false;
 function A(){
  if(!actx){if(!gestured)return null;const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
   try{actx=new C({latencyHint:'balanced'})}catch(e){actx=new C()}actx._born=performance.now();const comp=actx.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=10;comp.ratio.value=8;comp.attack.value=.003;comp.release.value=.2;comp.connect(actx.destination);master=actx.createGain();master.gain.value=muted?0:.85;master.connect(comp);
-  actx.onstatechange=function(){const c=this;if(c!==actx)return;if(c.state!=='running'&&c.state!=='closed'&&gestured&&!document.hidden&&!PAUSED)setTimeout(()=>{if(!ttsBusy())try{c.resume()}catch(e){}},250)};
+  actx.onstatechange=function(){const c=this;if(c!==actx)return;dlog('音: '+c.state);if(c.state!=='running'&&c.state!=='closed'&&gestured&&!document.hidden&&!PAUSED)setTimeout(()=>{if(!ttsBusy())try{c.resume()}catch(e){}},250)};
   bgmGain=actx.createGain();bgmGain.gain.value=.1;bgmGain.connect(master);}
  if(actx.state!=='running')actx.resume().catch(()=>{});
  return actx;
@@ -979,9 +981,10 @@ function A(){
 function silentWav(){const sr=8000,n=800,buf=new ArrayBuffer(44+n),v=new DataView(buf);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);for(let i=0;i<n;i++)v.setUint8(44+i,128);
  let b='';new Uint8Array(buf).forEach(x=>b+=String.fromCharCode(x));return 'data:audio/wav;base64,'+btoa(b)}
-let silentEl=null;const HAS_AS=!!(navigator.audioSession);try{if(HAS_AS)navigator.audioSession.type='playback'}catch(e){}
+let silentEl=null;
+const DLOG=[];function dlog(m){DLOG.push(new Date().toTimeString().slice(0,8)+' '+m);if(DLOG.length>30)DLOG.shift();if(window.__dbgRender)__dbgRender()}
 let AUD_BAD=false;
-function rebuildAudio(){const keep=bgm.name||bgm.pending;stopBGM();try{if(actx)actx.close()}catch(e){}actx=null;master=null;bgmGain=null;nbuf=null;AUD_BAD=false;
+function rebuildAudio(){dlog('音: つくりなおし');const keep=bgm.name||bgm.pending;stopBGM();try{if(actx)actx.close()}catch(e){}actx=null;master=null;bgmGain=null;nbuf=null;AUD_BAD=false;
  const c=A();if(c){try{c.resume()}catch(e){}}if(keep)bgm.pending=keep;return c}
 function ttsBusy(){try{return TTS.ok&&(speechSynthesis.speaking||speechSynthesis.pending)}catch(e){return false}}
 let NEED_REBUILD=false;
@@ -991,7 +994,7 @@ function unlockAudio(){gestured=true;if(PAUSED)return;
  if(c.state!=='running'){try{const pr=c.resume();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}
   setTimeout(()=>{if(actx===c&&c.state!=='running'&&!PAUSED&&!document.hidden&&!ttsBusy())AUD_BAD=true},1200)}
  try{const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0)}catch(e){}
- if(!HAS_AS)try{if(!silentEl){silentEl=new Audio(silentWav());silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.setAttribute('webkit-playsinline','')}
+ try{if(!silentEl){silentEl=new Audio(silentWav());silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.setAttribute('webkit-playsinline','')}
   if(silentEl.paused)silentEl.play().catch(()=>{})}catch(e){}
  if(bgm.pending&&!bgm.timer){const p=bgm.pending;bgm.pending=null;playBGM(p)}
 }
@@ -1117,13 +1120,13 @@ function pickVoice(lang,g){const vs=TTS.voices.filter(v=>(v.lang||'').toLowerCas
  return vs.find(v=>F.test(v.name))||vs.find(v=>!M.test(v.name))||vs[0];}
 const UTTS=[];let TTS_FAIL=0;
 function speakNow(u){try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){}
- let started=false;u.onstart=()=>{started=true;TTS_FAIL=0};
+ let started=false;u.onstart=()=>{started=true;TTS_FAIL=0;dlog('声 開始: '+u.text)};
  const done=()=>{const i=UTTS.indexOf(u);if(i>=0)UTTS.splice(i,1);if(actx&&actx.state!=='running'&&!PAUSED)try{actx.resume()}catch(e){}};
- u.onend=done;u.onerror=e=>{done();if(e&&e.error&&e.error!=='interrupted'&&e.error!=='canceled'){TTS_FAIL++;TTS.unlocked=false}};
+ u.onend=done;u.onerror=e=>{done();dlog('声 エラー: '+(e&&e.error)+' '+u.text);if(e&&e.error&&e.error!=='interrupted'&&e.error!=='canceled'){TTS_FAIL++;TTS.unlocked=false}};
  UTTS.push(u);if(UTTS.length>12)UTTS.splice(0,UTTS.length-12);
  speechSynthesis.speak(u);
- setTimeout(()=>{if(!started&&UTTS.includes(u)&&!speechSynthesis.speaking){TTS_FAIL++;TTS.unlocked=false;try{speechSynthesis.cancel()}catch(e){}}},2500)}
-function say(text,o={}){if(!TTS.ok||muted||PAUSED)return;try{const u=new SpeechSynthesisUtterance(text);u.lang=o.lang||'en-US';const v=pickVoice((o.lang||'en-US').slice(0,2).toLowerCase(),o.g||'m');if(v)u.voice=v;u.pitch=Math.max(.1,Math.min(2,o.pitch??1));u.rate=o.rate??1;u.volume=1;
+ setTimeout(()=>{if(!started&&UTTS.includes(u)&&!speechSynthesis.speaking){dlog('声 始まらず: '+u.text);TTS_FAIL++;TTS.unlocked=false;try{speechSynthesis.cancel()}catch(e){}}},2500)}
+function say(text,o={}){if(!TTS.ok||muted||PAUSED){dlog('声 スキップ('+(muted?'ミュート':PAUSED?'停止中':'非対応')+'): '+text);return}try{const u=new SpeechSynthesisUtterance(text);u.lang=o.lang||'en-US';const v=pickVoice((o.lang||'en-US').slice(0,2).toLowerCase(),o.g||'m');if(v)u.voice=v;u.pitch=Math.max(.1,Math.min(2,o.pitch??1));u.rate=o.rate??1;u.volume=1;
  if(o.cancel&&(speechSynthesis.speaking||speechSynthesis.pending)){speechSynthesis.cancel();setTimeout(()=>{if(!PAUSED)speakNow(u)},90)}else speakNow(u)}catch(e){}}
 const isPastel=()=>{const a=document.getElementById('app');return !!(a&&a.classList.contains('pastel'))};
 const sayMan=t=>isPastel()?say(t,{lang:'en-US',g:'f',pitch:1.75,rate:.95,cancel:true}):say(t,{lang:'en-US',g:'m',pitch:.15,rate:.78,cancel:true});
@@ -1132,7 +1135,7 @@ const sayWitch=t=>say(t,{lang:'ja-JP',g:'f',pitch:isPastel()?1.9:1.8,rate:isPast
 ['touchstart','touchend','pointerup','mousedown','click','keydown'].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
 document.addEventListener('pointerdown',e=>{unlockAudio();if(e.target.closest&&e.target.closest('button')){SFX.poyon();if(!e.target.closest('.k'))vib(12);else if(navigator.vibrate)vib(12)}if(TTS.ok&&!TTS.unlocked&&!speechSynthesis.speaking){TTS.unlocked=true;try{speechSynthesis.cancel();if(speechSynthesis.paused)speechSynthesis.resume();const u=new SpeechSynthesisUtterance(' ');u.volume=0;UTTS.push(u);u.onend=()=>{const i=UTTS.indexOf(u);if(i>=0)UTTS.splice(i,1)};speechSynthesis.speak(u)}catch(e){}}},true);
 function toggleTheme(){const on=!$('#app').classList.contains('pastel');$('#app').classList.toggle('pastel',on);store.set('sbk_theme',on?'pastel':'classic');SFX.buy();toast(on?'パステル デザインに チェンジ！':'クラシック デザインに チェンジ！');$('#theme').textContent=on?'🌙':'🎨'}
-function toggleMute(){muted=!muted;store.set('sbk_mute',muted);$('#mute').textContent=muted?'🔇':'🔊';if(master)master.gain.value=muted?0:.9;if(muted&&TTS.ok)speechSynthesis.cancel()}
+function toggleMute(){if(window.__noMute){window.__noMute=false;return}muted=!muted;store.set('sbk_mute',muted);$('#mute').textContent=muted?'🔇':'🔊';if(master)master.gain.value=muted?0:.9;if(muted&&TTS.ok)speechSynthesis.cancel()}
 
 /* =================== HAPTICS =================== */
 const HAP={el:null};
@@ -1970,10 +1973,27 @@ function showRecord(){if(!G)return;SFX.click();
   const k=(G.bkeys&&G.bkeys[m])||0;
   return `<div class="rc-row"><div class="rc-h"><i class="hb-ic ${modeCls(m)}">${MICON[m]}</i><span class="rc-n">${MODE_NAME[m]}</span><span class="rc-st">${st}</span></div><div class="rc-d"><span class="rc-g"><span class="coin-i"></span>${gOf(m)}</span>${k?`<span class="rc-k">🔑×${k}</span>`:''}<span class="rc-its">${its||'<small class="rc-no">アイテムなし</small>'}</span></div></div>`}).join('');
  modal(`<h3 class="rc-title">${esc(G.name)} の きろく</h3><div class="rc-hp">さいだいHP <b>${G.maxhp||30}</b></div><div class="rc-list">${rows}</div>`,[{label:'とじる',cls:'',val:0}])}
-function goSleep(){persist();cloudFlush();if(PAUSED)return;PAUSED=true;$('#app').classList.add('paused');
+
+function openDebug(){let d=$('#dbg');if(!d){d=document.createElement('div');d.id='dbg';document.body.appendChild(d)}
+ d.style.display='block';
+ window.__dbgRender=()=>{const c=actx;let v=[];try{v=speechSynthesis.getVoices()}catch(e){}
+  const ja=v.filter(x=>/^ja/i.test(x.lang)).length,en=v.filter(x=>/^en/i.test(x.lang)).length;
+  d.innerHTML=`<b>おとチェック</b> <button onclick="document.getElementById('dbg').style.display='none';window.__dbgRender=null">とじる</button><br>
+  UA: ${esc(navigator.userAgent.replace(/Mozilla\/5.0 /,'').slice(0,90))}<br>
+  音: ${c?c.state:'なし'} / ${c?c.sampleRate:'-'}Hz / 時間 ${c?c.currentTime.toFixed(1):'-'} / ミュート ${muted?'ON':'OFF'}<br>
+  無音ループ: ${silentEl?(silentEl.paused?'停止':'再生中'):'なし'} / BGM: ${bgm.name||'-'}${bgm.pending?' (待ち '+bgm.pending+')':''}<br>
+  声: ${TTS.ok?'あり':'なし'} / 話し中 ${TTS.ok&&speechSynthesis.speaking?'はい':'いいえ'} / 声の数 ${v.length} (日${ja} 英${en}) / 失敗 ${TTS_FAIL}<br>
+  <button onclick="unlockAudio();SFX.coin()">効果音テスト</button> <button onclick="unlockAudio();say('Battle start!',{lang:'en-US',cancel:true})">英語の声</button> <button onclick="unlockAudio();say('さんすうバトル',{lang:'ja-JP',g:'f'})">日本語の声</button> <button onclick="rebuildAudio();unlockAudio();SFX.coin()">音をリセット</button>
+  <pre>${DLOG.slice().reverse().map(esc).join('\n')}</pre>`};
+ __dbgRender();clearInterval(window.__dbgT);window.__dbgT=setInterval(()=>{if(d.style.display!=='none'&&window.__dbgRender)__dbgRender()},1000)}
+(function(){let t=null;const m=()=>$('#mute');
+ document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#mute'))t=setTimeout(()=>{t=null;window.__noMute=true;openDebug()},800)},true);
+ document.addEventListener('pointerup',()=>{if(t){clearTimeout(t);t=null}},true);
+ if(/[?&#]debug/.test(location.href))setTimeout(openDebug,800)})();
+function goSleep(){dlog('スリープ');persist();cloudFlush();if(PAUSED)return;PAUSED=true;$('#app').classList.add('paused');
  try{if(TTS.ok)speechSynthesis.cancel()}catch(e){}SLEEP_BGM=bgm.name||bgm.pending||null;stopBGM();
  if(actx){try{actx.suspend()}catch(e){}}if(silentEl){try{silentEl.pause()}catch(e){}}}
-function wake(){if(!PAUSED)return;PAUSED=false;$('#app').classList.remove('paused');$('#sleepov').classList.remove('on');
+function wake(){if(!PAUSED)return;dlog('復帰');PAUSED=false;$('#app').classList.remove('paused');$('#sleepov').classList.remove('on');
  try{if(TTS.ok){speechSynthesis.cancel();speechSynthesis.resume()}}catch(e){}
  if(silentEl){try{silentEl.pause();silentEl.currentTime=0}catch(e){}}
  NEED_REBUILD=true;TTS.unlocked=false;if(SLEEP_BGM){stopBGM();bgm.pending=SLEEP_BGM}SLEEP_BGM=null}
