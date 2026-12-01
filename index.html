@@ -689,6 +689,40 @@ button{font-family:inherit;cursor:pointer}
 .pastel #s-after .aw-next{color:#fff}
 .pastel #app:has(.bgkeep) #s-after{background:transparent}
 .pastel .gonote{color:#fff}
+
+/* title v2: 3-line + floating symbols */
+.title-wrap .t1{font-size:min(17vw,80px);transform:rotate(-3deg);position:relative;z-index:3}
+.title-wrap .tb{font-size:min(17vw,80px);margin-top:-.44em;transform:rotate(-3deg);position:relative;z-index:2}
+.title-wrap .t2{font-size:min(20vw,96px);margin-top:-.46em;transform:rotate(-3deg) translateX(.04em);position:relative;z-index:1}
+.title-wrap .tb .l-ext,.title-wrap .t2 .l-ext{text-shadow:0 .02em 0 var(--e),0 .04em 0 var(--e),0 .06em 0 var(--e),0 .08em 0 var(--e),0 .1em 0 var(--e),0 .12em 0 var(--e)!important}
+.tfloats{position:absolute;left:50%;top:-4%;width:100vw;max-width:480px;height:72%;transform:translateX(-50%);z-index:0;pointer-events:none}
+.tfloats i{position:absolute;font-style:normal;font-family:'Dela Gothic One',sans-serif;line-height:1;font-size:min(calc(var(--s)*1vw),calc(var(--s)*4.6px));
+ transform:translate(-50%,-50%) rotate(var(--r));color:#fff;
+ -webkit-text-stroke:.09em #06226e;paint-order:stroke fill;
+ filter:drop-shadow(0 .05em 0 #06226e) drop-shadow(0 .05em 0 #06226e) drop-shadow(0 .04em 0 #06226e);
+ animation:tfl var(--d) ease-in-out var(--dl) infinite alternate;will-change:transform}
+@keyframes tfl{from{transform:translate(-50%,-50%) rotate(var(--r))}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(calc(var(--r) + var(--dr)))}}
+.pastel .tfloats i{-webkit-text-stroke-color:#7a98e0;filter:drop-shadow(0 .05em 0 #7a98e0) drop-shadow(0 .05em 0 #7a98e0)}
+@media (max-height:700px){.title-wrap .t1,.title-wrap .tb{font-size:min(14vw,66px)}.title-wrap .t2{font-size:min(16.5vw,78px)}.title-wrap .crown{width:62px}.tfloats{top:2%;height:70%}.tfloats i{font-size:min(calc(var(--s)*.85vw),calc(var(--s)*3.9px))}}
+.title-wrap .crown{margin-bottom:-.42em}.title-wrap .t1{margin-top:-.08em}
+.title-wrap .crown{width:76px}@media (max-height:700px){.title-wrap .crown{width:62px}}
+.title-wrap .crown{animation:crownFloat 2.4s ease-in-out infinite}
+@keyframes crownFloat{0%,100%{transform:translateY(0) rotate(-6deg) scale(1)}50%{transform:translateY(-20px) rotate(6deg) scale(1.06)}}
+#s-top>.herocard{pointer-events:auto;cursor:pointer;justify-content:center;gap:14px;max-width:80%;transition:transform .1s}
+#s-top>.herocard:active{transform:scale(.95)}
+.hb-only{max-width:none;align-items:center}
+.hb-only b{max-width:52vw}
+.hb-tap{font-size:13px;color:#ffd76a;border:1.5px solid #ffd76a99;border-radius:99px;padding:3px 10px;white-space:nowrap;flex:none}
+.rc-title{margin:0 0 4px}.rc-hp{font-size:14px;margin-bottom:8px;opacity:.9}.rc-hp b{color:#ff8a9a;font-size:18px}
+.rc-list{display:flex;flex-direction:column;gap:7px;max-height:56vh;overflow:auto;text-align:left;margin-bottom:12px}
+.rc-row{background:#ffffff10;border:1px solid #ffffff22;border-radius:14px;padding:7px 10px}
+.rc-h{display:flex;align-items:center;gap:7px}.rc-n{flex:1;font-weight:800;font-size:14px;white-space:nowrap}
+.rc-st{font-size:13px;white-space:nowrap}.rc-st b{font-family:'Dela Gothic One';font-size:18px;color:#ffd76a}.rc-clr{color:#ffd76a;font-weight:900}
+.rc-d{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:14px}
+.rc-g{display:flex;align-items:center;gap:3px;font-family:'Dela Gothic One'}.rc-k{font-weight:800}
+.rc-its{display:flex;flex-wrap:wrap;gap:4px}.rc-it{display:inline-flex;align-items:center;gap:1px}.rc-it svg,.rc-it img{width:20px;height:20px}.rc-it small{font-size:12px;font-weight:800}
+.rc-no{opacity:.6;font-size:12px}
+.pastel .hb-tap{color:#3f86d8;border-color:#a8d2ff}.pastel .rc-row{background:#fff;border-color:#cfe2ff}.pastel .rc-st b,.pastel .rc-clr{color:#3f86d8}
 </style>
 </head>
 <body>
@@ -699,10 +733,11 @@ button{font-family:inherit;cursor:pointer}
   <div id="topmons"></div>
   <div class="title-wrap">
    <div class="title-glow"></div>
+   <div class="tfloats" aria-hidden="true"><i style="left:24%;top:23%;--s:11.5;--r:14deg;--d:3.18s;--dl:-0.6s;--dx:16px;--dy:-32px;--dr:17deg">+</i><i style="left:8.6%;top:36%;--s:9.6;--r:8deg;--d:3.26s;--dl:-0.23s;--dx:-10px;--dy:-32px;--dr:20deg">7</i><i style="left:14.6%;top:69%;--s:13;--r:-12deg;--d:2.73s;--dl:-0.36s;--dx:-9px;--dy:-27px;--dr:12deg">3</i><i style="left:34%;top:6%;--s:6.8;--r:-6deg;--d:3.0s;--dl:-2.51s;--dx:-16px;--dy:-32px;--dr:-19deg">1</i><i style="left:25.6%;top:47%;--s:6.4;--r:22deg;--d:4.36s;--dl:-0.19s;--dx:15px;--dy:-30px;--dr:-19deg">=</i><i style="left:5.7%;top:97%;--s:8;--r:18deg;--d:2.81s;--dl:-1.23s;--dx:-16px;--dy:-21px;--dr:-10deg">9</i><i style="left:73%;top:20%;--s:10.4;--r:-16deg;--d:3.75s;--dl:-1.49s;--dx:-11px;--dy:-29px;--dr:-22deg">×</i><i style="left:84%;top:54%;--s:12;--r:10deg;--d:2.97s;--dl:-2.72s;--dx:13px;--dy:-27px;--dr:-18deg">5</i><i style="left:65.6%;top:6%;--s:6;--r:-20deg;--d:3.42s;--dl:-1.2s;--dx:-18px;--dy:-24px;--dr:10deg">8</i><i style="left:83.6%;top:90%;--s:9;--r:-6deg;--d:3.63s;--dl:-2.1s;--dx:-15px;--dy:-30px;--dr:16deg">0</i><i style="left:95.5%;top:72%;--s:5.4;--r:-28deg;--d:4.36s;--dl:-0.47s;--dx:-12px;--dy:-25px;--dr:-18deg">=</i><i style="left:69.5%;top:37%;--s:6.6;--r:14deg;--d:3.48s;--dl:-0.16s;--dx:8px;--dy:-21px;--dr:-16deg">2</i></div>
    <svg class="crown" viewBox="0 0 100 64"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset=".45" stop-color="#ffc83d"/><stop offset="1" stop-color="#a86a00"/></linearGradient></defs><path d="M8 56 L4 14 L28 34 L50 4 L72 34 L96 14 L92 56Z" fill="url(#cg)" stroke="#5a3000" stroke-width="3" stroke-linejoin="round"/><rect x="8" y="50" width="84" height="10" rx="3" fill="#e4002b" stroke="#5a3000" stroke-width="3"/><circle cx="50" cy="36" r="7" fill="#1f6bff" stroke="#fff" stroke-width="2"/><circle cx="26" cy="42" r="5" fill="#e4002b" stroke="#fff" stroke-width="2"/><circle cx="74" cy="42" r="5" fill="#e4002b" stroke="#fff" stroke-width="2"/></svg>
    <div id="title-logo"></div>
   </div>
-  <div class="herocard" id="top-hero"></div>
+  <div class="herocard" id="top-hero" onclick="showRecord()"></div>
   <div class="menu topmenu">
    <button class="btn gold big pulse" onclick="startGame()">▶ バトルへ！</button>
    <button class="btn" onclick="goName()">勇者を作る</button>
@@ -1521,7 +1556,7 @@ function tmLoop(t){const on=$('#s-top').classList.contains('on');if(!on){TM.run=
 
 /* =================== SCREENS =================== */
 function initStatic(){
- $('#title-logo').innerHTML=`<div class="t1">${logo3d('算数バトル','red')}</div><div class="t2">${logo3d('クエスト','gold')}</div>`;
+ $('#title-logo').innerHTML=`<div class="t1">${logo3d('算数','red')}</div><div class="tb">${logo3d('バトル','gold')}</div><div class="t2">${logo3d('クエスト','gold')}</div>`;
  $('#name-logo').innerHTML=`<div style="font-size:min(10vw,42px)">${logo3d('勇者を作る','blue')}</div>`;
  $('#mode-logo').innerHTML=`<div class="sec-title">${logo3d('モードせんたく','gold')}</div>`;
  $('#res-logo').innerHTML=`<div class="sec-title">${logo3d('ランキング','blue')}</div>`;
@@ -1530,7 +1565,7 @@ function initStatic(){
  makeKeypad($('#keypad'),battleKey);makeKeypad($('#ch-keypad'),chKey);
 }
 function goTop(){$('#app').classList.remove('mono');clearOverlays();FX.on=false;FX.p=[];show('s-top');startTopMons();
- $('#top-hero').innerHTML=G?`<div class="hb-who"><span class="hb-label">ゆうしゃ</span><b>${esc(G.name)}</b></div><div class="hb-golds">${['add','add4','mul','mk2','mk3'].map(m=>`<span class="hb-g"><i class="hb-ic ${modeCls(m)}">${MICON[m]}</i><span class="coin-i"></span>${gOf(m)}</span>`).join('')}</div>`:'<span class="hb-label">まずは「勇者を作る」から！</span>';playBGM('title')}
+ $('#top-hero').innerHTML=G?`<div class="hb-who hb-only"><span class="hb-label">ゆうしゃ</span><b>${esc(G.name)}</b></div><span class="hb-tap">きろく ▶</span>`:'<span class="hb-label">まずは「勇者を作る」から！</span>';playBGM('title')}
 function startGame(){SFX.click();if(!G){toast('まず ゆうしゃを つくろう！');goName();return}goMode()}
 function goName(){SFX.click();show('s-name');$('#name-in').value=''}
 function nameOK(){const v=$('#name-in').value.trim();if(!v){SFX.wrong();toast('なまえを いれてね！');return}$('#name-in').blur();G=newHero(v.slice(0,8));LASTB=null;if(B)B.dead=true;SFX.buy();toast(`ゆうしゃ ${esc(G.name)} たんじょう！`);goTop()}
@@ -1916,16 +1951,26 @@ async function footTop(){SFX.click();if($('#modal').classList.contains('on'))ret
  if(live){const ok=await modal('<h3>トップ画面に もどる？</h3><p>いまの バトルは\nさいしょから やりなおしに なるよ</p>',[{label:'いいえ',cls:'dark',val:0},{label:'もどる',cls:'',val:1}]);if(!ok)return;refundFlags()}
  if(B)B.dead=true;if(TTS.ok)speechSynthesis.cancel();goTop()}
 let SLEEP_BGM=null;
+
+function showRecord(){if(!G)return;SFX.click();
+ const ms=['add','add4','mul','mk2','mk3'];
+ const rows=ms.map(m=>{const it=(G.itemsBy&&G.itemsBy[m])||{};const its=IK.filter(k=>it[k]>0).map(k=>`<span class="rc-it">${ITEMS[k].icon}<small>${it[k]}</small></span>`).join('');
+  const st=G.clear&&G.clear[m]?'<span class="rc-clr">👑クリア</span>':`ステージ <b>${(G.stage&&G.stage[m])||1}</b>`;
+  const k=(G.bkeys&&G.bkeys[m])||0;
+  return `<div class="rc-row"><div class="rc-h"><i class="hb-ic ${modeCls(m)}">${MICON[m]}</i><span class="rc-n">${MODE_NAME[m]}</span><span class="rc-st">${st}</span></div><div class="rc-d"><span class="rc-g"><span class="coin-i"></span>${gOf(m)}</span>${k?`<span class="rc-k">🔑×${k}</span>`:''}<span class="rc-its">${its||'<small class="rc-no">アイテムなし</small>'}</span></div></div>`}).join('');
+ modal(`<h3 class="rc-title">${esc(G.name)} の きろく</h3><div class="rc-hp">さいだいHP <b>${G.maxhp||30}</b></div><div class="rc-list">${rows}</div>`,[{label:'とじる',cls:'',val:0}])}
 function goSleep(){persist();cloudFlush();if(PAUSED)return;PAUSED=true;$('#app').classList.add('paused');
  try{if(TTS.ok)speechSynthesis.cancel()}catch(e){}SLEEP_BGM=bgm.name||bgm.pending||null;stopBGM();
- if(actx){try{actx.suspend()}catch(e){}}if(silentEl){try{silentEl.pause()}catch(e){}}$('#sleepov').classList.add('on')}
+ if(actx){try{actx.suspend()}catch(e){}}if(silentEl){try{silentEl.pause()}catch(e){}}}
 function wake(){if(!PAUSED)return;PAUSED=false;$('#app').classList.remove('paused');$('#sleepov').classList.remove('on');
  try{if(TTS.ok){speechSynthesis.cancel();speechSynthesis.resume()}}catch(e){}
  if(silentEl){try{silentEl.pause();silentEl.currentTime=0}catch(e){}}
  rebuildAudio();unlockAudio();if(SLEEP_BGM)playBGM(SLEEP_BGM);SLEEP_BGM=null;
  setTimeout(()=>{if(actx&&actx.state!=='running'&&!PAUSED)AUD_BAD=true},400)}
 window.addEventListener('pagehide',goSleep);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)goSleep()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)goSleep();else setTimeout(wake,60)});
+window.addEventListener('pageshow',()=>{if(!document.hidden)setTimeout(wake,60)});
+window.addEventListener('focus',()=>{if(PAUSED&&!document.hidden)setTimeout(wake,60)});
 document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button'))USER_ACTED=true},true);
 
 /* =================== SHOP =================== */
@@ -1950,6 +1995,7 @@ async function shopTap(k){SFX.click();const it=ITEMS[k];
 let CH=null;
 function goChallenge(){SFX.click();show('s-chlist');$('#ch-count').textContent=MISS.length?`まちがえた もんだい：${MISS.length}もん`:'';
  $('#ch-list').innerHTML=MISS.length?MISS.map((q,i)=>`<button class="panelrow chrow" onclick="chOpen(${i})"><span class="rmode ${q.b!=null?'mk':(q.op==='+'?'add':'mul')}">${q.b!=null?'□':(q.op==='+'?'＋':'×')}</span><span class="chq">${q.b!=null?q.v.map((x,j)=>j===q.b?'□':x).join(` ${q.op} `)+' = '+q.v.reduce((a,c)=>a+c,0):q.v.join(` ${q.op} `)+' = ?'}</span><span class="chgo">チャレンジ ▶</span></button>`).join(''):'<div class="empty">まちがえた もんだいは ないよ！<br>すごい！ 🎉</div>';playBGM('title')}
+<script>if("serviceWorker" in navigator&&location.protocol==="https:"){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
 async function chOpen(i){SFX.click();CH={q:MISS[i],input:'',busy:true};show('s-chplay');await sleep(50);await showFormula($('#ch-formula'),CH.q.v,CH.q.op,true,CH.q.b??null);CH.busy=false}
 async function chKey(k){if(!CH||CH.busy)return;SFX.key();const f=$('#ch-formula');
  if(k==='ok'){if(!CH.input)return;CH.busy=true;
@@ -1995,6 +2041,5 @@ initStatic();if(store.get('sbk_theme','classic')==='pastel'){$('#app').classList
 cloudInit();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitAll(document.body));
 </script>
-<script>if("serviceWorker" in navigator&&location.protocol==="https:"){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
 </body>
 </html>
