@@ -970,8 +970,8 @@ let actx=null,master=null,bgmGain=null,nbuf=null,muted=store.get('sbk_mute',fals
 let gestured=false;
 function A(){
  if(!actx){if(!gestured)return null;const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
-  try{actx=new C({latencyHint:'interactive'})}catch(e){actx=new C()}actx._born=performance.now();const comp=actx.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=10;comp.ratio.value=8;comp.attack.value=.003;comp.release.value=.2;comp.connect(actx.destination);master=actx.createGain();master.gain.value=muted?0:.85;master.connect(comp);
-  actx.onstatechange=function(){const c=this;if(c!==actx)return;if(c.state==='interrupted')AUD_BAD=true;if(c.state!=='running'&&c.state!=='closed'&&gestured&&!document.hidden&&!PAUSED)setTimeout(()=>{try{c.resume()}catch(e){}},150)};
+  try{actx=new C({latencyHint:'balanced'})}catch(e){actx=new C()}actx._born=performance.now();const comp=actx.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=10;comp.ratio.value=8;comp.attack.value=.003;comp.release.value=.2;comp.connect(actx.destination);master=actx.createGain();master.gain.value=muted?0:.85;master.connect(comp);
+  actx.onstatechange=function(){const c=this;if(c!==actx)return;if(c.state!=='running'&&c.state!=='closed'&&gestured&&!document.hidden&&!PAUSED)setTimeout(()=>{if(!ttsBusy())try{c.resume()}catch(e){}},250)};
   bgmGain=actx.createGain();bgmGain.gain.value=.1;bgmGain.connect(master);}
  if(actx.state!=='running')actx.resume().catch(()=>{});
  return actx;
@@ -983,21 +983,19 @@ let silentEl=null;
 let AUD_BAD=false;
 function rebuildAudio(){const keep=bgm.name||bgm.pending;stopBGM();try{if(actx)actx.close()}catch(e){}actx=null;master=null;bgmGain=null;nbuf=null;AUD_BAD=false;
  const c=A();if(c){try{c.resume()}catch(e){}}if(keep)bgm.pending=keep;return c}
+function ttsBusy(){try{return TTS.ok&&(speechSynthesis.speaking||speechSynthesis.pending)}catch(e){return false}}
+let NEED_REBUILD=false;
 function unlockAudio(){gestured=true;if(PAUSED)return;
- if(AUD_BAD||(actx&&actx.state!=='running'&&performance.now()-(actx._born||0)>600))rebuildAudio();
+ if(NEED_REBUILD||AUD_BAD){NEED_REBUILD=false;rebuildAudio()}
  const c=A();if(!c)return;
  if(c.state!=='running'){try{const pr=c.resume();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}
-  setTimeout(()=>{if(actx===c&&c.state!=='running'&&!PAUSED&&!document.hidden)AUD_BAD=true},300)}
+  setTimeout(()=>{if(actx===c&&c.state!=='running'&&!PAUSED&&!document.hidden&&!ttsBusy())AUD_BAD=true},1200)}
  try{const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0)}catch(e){}
  try{if(!silentEl){silentEl=new Audio(silentWav());silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.setAttribute('webkit-playsinline','')}
   if(silentEl.paused)silentEl.play().catch(()=>{})}catch(e){}
  if(bgm.pending&&!bgm.timer){const p=bgm.pending;bgm.pending=null;playBGM(p)}
 }
-let _actT=-1,_actStall=0;
-setInterval(()=>{if(!actx||!gestured||document.hidden||PAUSED){_actT=-1;_actStall=0;return}
- if(actx.state!=='running'){try{actx.resume()}catch(e){}_actT=-1;return}
- const t=actx.currentTime;if(t===_actT){if(++_actStall>=2)AUD_BAD=true}else _actStall=0;_actT=t;
- if(silentEl&&silentEl.paused&&!muted)silentEl.play().catch(()=>{})},800);
+setInterval(()=>{if(actx&&gestured&&actx.state!=='running'&&!document.hidden&&!PAUSED&&!ttsBusy()){try{actx.resume()}catch(e){}}},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&gestured&&!PAUSED){try{actx.resume()}catch(e){}if(silentEl&&silentEl.paused)silentEl.play().catch(()=>{})}});
 function noiseBuf(c){if(!nbuf){nbuf=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const a=nbuf.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;}return nbuf}
 function osc(f,d,type='sine',v=.2,t=0,f2=null,dest=null){const c=A();if(!c)return;const st=c.currentTime+Math.max(0,t);
@@ -1074,7 +1072,7 @@ const SONGS={
  shop:{bpm:100,bass:[50,0,57,0,53,0,57,0,48,0,55,0,52,0,55,0],lead:[74,0,77,0,81,0,79,77,76,0,72,0,74,0,0,0,72,0,76,0,79,0,77,76,74,0,73,0,74,0,0,0],drum:0,lt:'triangle'}
 };
 const bgm={name:null,timer:null,step:0,next:0};
-function playBGM(name){if(bgm.name===name&&bgm.timer)return;stopBGM();const c=A();if(!c){bgm.pending=name;return}bgm.name=name;bgm.song=SONGS[name];bgm.step=0;bgm.next=c.currentTime+.15;bgm.timer=setInterval(bgmTick,30)}
+function playBGM(name){if(bgm.name===name&&bgm.timer)return;stopBGM();const c=A();if(!c){bgm.pending=name;return}bgm.name=name;bgm.song=SONGS[name];bgm.step=0;bgm.next=c.currentTime+.15;bgm.timer=setInterval(bgmTick,50)}
 function stopBGM(){clearInterval(bgm.timer);bgm.timer=null;bgm.name=null;bgm.pending=null}
 /* original epic title theme (D minor, cinematic march) */
 const EPIC_BARS=[
@@ -1099,7 +1097,8 @@ function epicStep(i,dt,t){const bar=Math.floor(i/8)%8,pos=i%8,B8=EPIC_BARS[bar],
  if(pos===2||pos===6)nz(.14,.11,t,1800,'highpass',null,bgmGain);
  if(bar===7&&pos>=4){nz(.08,.1,t,1500,'highpass',null,bgmGain);nz(.08,.1,t+dt/2,1500,'highpass',null,bgmGain);osc(85,.3,'sine',.3,t,55,bgmGain)}}
 function bgmTick(){const c=actx;if(!c)return;if(c.state!=='running'){bgm.next=c.currentTime+.1;return}
- while(bgm.next<c.currentTime+.15){const s=bgm.song,i=bgm.step,dt=60/s.bpm/2,t=bgm.next-c.currentTime;
+ if(bgm.next<c.currentTime+.02)bgm.next=c.currentTime+.06;
+ while(bgm.next<c.currentTime+.45){const s=bgm.song,i=bgm.step,dt=60/s.bpm/2,t=bgm.next-c.currentTime;
   if(s.epic){epicStep(i,dt,t);bgm.step++;bgm.next+=dt;continue}
   const b=s.bass[i%s.bass.length];if(b){osc(mf(b),dt*.9,'triangle',.22,t,null,bgmGain);osc(mf(b),dt*.6,'square',.035,t,null,bgmGain)}
   const l=s.lead[i%s.lead.length];if(l)osc(mf(l),dt*.85,s.lt,s.lt==='triangle'?.12:.045,t,null,bgmGain);
@@ -1968,8 +1967,7 @@ function goSleep(){persist();cloudFlush();if(PAUSED)return;PAUSED=true;$('#app')
 function wake(){if(!PAUSED)return;PAUSED=false;$('#app').classList.remove('paused');$('#sleepov').classList.remove('on');
  try{if(TTS.ok){speechSynthesis.cancel();speechSynthesis.resume()}}catch(e){}
  if(silentEl){try{silentEl.pause();silentEl.currentTime=0}catch(e){}}
- AUD_BAD=true;if(SLEEP_BGM){stopBGM();bgm.pending=SLEEP_BGM}SLEEP_BGM=null;
- if(actx){try{actx.resume()}catch(e){}}if(silentEl&&!muted)silentEl.play().catch(()=>{})}
+ NEED_REBUILD=true;if(SLEEP_BGM){stopBGM();bgm.pending=SLEEP_BGM}SLEEP_BGM=null}
 window.addEventListener('pagehide',goSleep);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)goSleep();else setTimeout(wake,60)});
 window.addEventListener('pageshow',()=>{if(!document.hidden)setTimeout(wake,60)});
