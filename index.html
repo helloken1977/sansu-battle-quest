@@ -982,8 +982,8 @@ function silentWav(){const sr=8000,n=800,buf=new ArrayBuffer(44+n),v=new DataVie
  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);for(let i=0;i<n;i++)v.setUint8(44+i,128);
  let b='';new Uint8Array(buf).forEach(x=>b+=String.fromCharCode(x));return 'data:audio/wav;base64,'+btoa(b)}
 let silentEl=null;
-/* 消音スイッチに従う（ambient）：消音時はすべての音が鳴らない仕様に統一 */
-try{if(window.top===window&&navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
+/* 消音スイッチに関係なく、すべての音（BGM・効果音・読み上げ）を鳴らす */
+try{if(window.top===window&&navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 const DLOG=[];function dlog(m){DLOG.push(new Date().toTimeString().slice(0,8)+' '+m);if(DLOG.length>30)DLOG.shift();if(window.__dbgRender)__dbgRender()}
 let AUD_BAD=false;
 function rebuildAudio(){dlog('音: つくりなおし');const keep=bgm.name||bgm.pending;stopBGM();try{if(actx)actx.close()}catch(e){}actx=null;master=null;bgmGain=null;nbuf=null;AUD_BAD=false;
@@ -1001,11 +1001,11 @@ function unlockAudio(){gestured=true;if(PAUSED||ttsBusy())return;
 setInterval(()=>{if(actx&&gestured&&actx.state!=='running'&&!document.hidden&&!PAUSED&&!ttsBusy()){try{actx.resume()}catch(e){}}},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&gestured&&!PAUSED){try{actx.resume()}catch(e){}if(silentEl&&silentEl.paused)silentEl.play().catch(()=>{})}});
 function noiseBuf(c){if(!nbuf){nbuf=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const a=nbuf.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;}return nbuf}
-function osc(f,d,type='sine',v=.2,t=0,f2=null,dest=null){const c=A();if(!c||(c.state!=='running'&&ttsBusy()))return;const st=c.currentTime+Math.max(0,t);
+function osc(f,d,type='sine',v=.2,t=0,f2=null,dest=null){const c=A();if(!c)return;if(c.state!=='running'&&ttsBusy()){SKIPN++;return}const st=c.currentTime+Math.max(0,t);
  const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,st);if(f2)o.frequency.exponentialRampToValueAtTime(Math.max(f2,1),st+d);
  g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(v,st+.01);g.gain.exponentialRampToValueAtTime(.0001,st+d);
  o.connect(g);g.connect(dest||master);o.start(st);o.stop(st+d+.05);}
-function nz(d,v=.2,t=0,ff=1000,ft='lowpass',ff2=null,dest=null){const c=A();if(!c||(c.state!=='running'&&ttsBusy()))return;const st=c.currentTime+Math.max(0,t);
+function nz(d,v=.2,t=0,ff=1000,ft='lowpass',ff2=null,dest=null){const c=A();if(!c)return;if(c.state!=='running'&&ttsBusy()){SKIPN++;return}const st=c.currentTime+Math.max(0,t);
  const s=c.createBufferSource();s.buffer=noiseBuf(c);s.loop=true;const f=c.createBiquadFilter();f.type=ft;f.frequency.setValueAtTime(ff,st);if(ff2)f.frequency.exponentialRampToValueAtTime(ff2,st+d);
  const g=c.createGain();g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(v,st+.008);g.gain.exponentialRampToValueAtTime(.0001,st+d);
  s.connect(f);f.connect(g);g.connect(dest||master);s.start(st,Math.random());s.stop(st+d+.05);}
@@ -1118,7 +1118,7 @@ function pickVoice(lang,g){const vs=TTS.voices.filter(v=>(v.lang||'').toLowerCas
  const F=/female|kyoko|haruka|nanami|ayumi|o-ren|mizuki|sayaka|samantha|karen|moira|zira|aria|jenny|siri|google 日本語/i;
  if(g==='m')return vs.find(v=>M.test(v.name))||vs.find(v=>!F.test(v.name))||vs[0];
  return vs.find(v=>F.test(v.name))||vs.find(v=>!M.test(v.name))||vs[0];}
-var SQ={q:[],cur:null,tm:null};let TTS_FAIL=0;const UTTS=[];
+var SQ={q:[],cur:null,tm:null},SKIPN=0;let TTS_FAIL=0;const UTTS=[];
 function afterSpeech(){setTimeout(()=>{if(ttsBusy()||PAUSED||document.hidden)return;
  if(actx&&actx.state!=='running'){try{actx.resume().catch(()=>{})}catch(e){}}
  if(silentEl&&silentEl.paused&&gestured)silentEl.play().catch(()=>{});
@@ -1130,8 +1130,11 @@ function sqPump(){if(SQ.cur||!SQ.q.length||PAUSED)return;const u=SQ.q.shift();SQ
  u.onerror=e=>{dlog('声 エラー: '+(e&&e.error)+' '+u.text);if(e&&e.error&&e.error!=='interrupted'&&e.error!=='canceled'){TTS_FAIL++;TTS.unlocked=false}sqFinish(u)};
  try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){}
  try{speechSynthesis.speak(u)}catch(e){sqFinish(u);return}
- const lim=Math.min(9000,1800+u.text.length*320/(u.rate||1));
- SQ.tm=setTimeout(()=>{if(SQ.cur!==u)return;dlog('声 '+(started?'とまった':'始まらず')+': '+u.text);if(!started){TTS_FAIL++;TTS.unlocked=false}try{speechSynthesis.cancel()}catch(e){}sqFinish(u)},lim)}
+ const t0=performance.now(),lim=2500+u.text.length*450/(u.rate||1);
+ const chk=()=>{if(SQ.cur!==u)return;const el=performance.now()-t0;let sp=false;try{sp=speechSynthesis.speaking}catch(e){}
+  if((sp&&el<15000)||el<lim){SQ.tm=setTimeout(chk,500);return}
+  dlog('声 '+(started?'とまった':'始まらず')+': '+u.text);if(!started){TTS_FAIL++;TTS.unlocked=false}try{speechSynthesis.cancel()}catch(e){}sqFinish(u)};
+ SQ.tm=setTimeout(chk,lim)}
 function ttsStop(){SQ.q=[];const u=SQ.cur;SQ.cur=null;clearTimeout(SQ.tm);try{if(TTS.ok)speechSynthesis.cancel()}catch(e){}}
 function say(text,o={}){if(!TTS.ok||muted||PAUSED){dlog('声 スキップ('+(muted?'ミュート':PAUSED?'停止中':'非対応')+'): '+text);return}try{const u=new SpeechSynthesisUtterance(text);u.lang=o.lang||'en-US';const v=pickVoice((o.lang||'en-US').slice(0,2).toLowerCase(),o.g||'m');if(v)u.voice=v;u.pitch=Math.max(.1,Math.min(2,o.pitch??1));u.rate=o.rate??1;u.volume=1;
  if(o.cancel&&(SQ.cur||SQ.q.length)){ttsStop();SQ.q.push(u);SQ.cur={text:'(wait)'};setTimeout(()=>{SQ.cur=null;sqPump()},120)}else{SQ.q.push(u);sqPump()}}catch(e){}}
@@ -1989,7 +1992,7 @@ function openDebug(){let d=$('#dbg');if(!d){d=document.createElement('div');d.id
   UA: ${esc(navigator.userAgent.replace(/Mozilla\/5.0 /,'').slice(0,90))}<br>
   音: ${c?c.state:'なし'} / ${c?c.sampleRate:'-'}Hz / 時間 ${c?c.currentTime.toFixed(1):'-'} / ミュート ${muted?'ON':'OFF'}<br>
   音の種類: ${navigator.audioSession?navigator.audioSession.type:'-'} / BGM: ${bgm.name||'-'}${bgm.pending?' (待ち '+bgm.pending+')':''}<br>
-  声: ${TTS.ok?'あり':'なし'} / 話し中 ${SQ.cur?'はい':'いいえ'} 待ち${SQ.q.length} / 声の数 ${v.length} (日${ja} 英${en}) / 失敗 ${TTS_FAIL}<br>
+  声: ${TTS.ok?'あり':'なし'} / 話し中 ${SQ.cur?'はい':'いいえ'} 待ち${SQ.q.length} / 声の数 ${v.length} (日${ja} 英${en}) / 失敗 ${TTS_FAIL} / 声で消えた効果音 ${SKIPN}<br>
   <button onclick="unlockAudio();SFX.coin()">効果音テスト</button> <button onclick="unlockAudio();say('Battle start!',{lang:'en-US',cancel:true})">英語の声</button> <button onclick="unlockAudio();say('さんすうバトル',{lang:'ja-JP',g:'f'})">日本語の声</button> <button onclick="rebuildAudio();unlockAudio();SFX.coin()">音をリセット</button>
   <pre>${DLOG.slice().reverse().map(esc).join('\n')}</pre>`};
  __dbgRender();clearInterval(window.__dbgT);window.__dbgT=setInterval(()=>{if(d.style.display!=='none'&&window.__dbgRender)__dbgRender()},1000)}
