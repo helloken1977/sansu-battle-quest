@@ -972,7 +972,7 @@ let actx=null,master=null,bgmGain=null,nbuf=null,muted=store.get('sbk_mute',fals
 let gestured=false;
 function A(){
  if(!actx){if(!gestured)return null;const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
-  try{actx=new C({latencyHint:'balanced'})}catch(e){actx=new C()}actx._born=performance.now();const comp=actx.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=10;comp.ratio.value=8;comp.attack.value=.003;comp.release.value=.2;comp.connect(actx.destination);master=actx.createGain();master.gain.value=muted?0:.85;master.connect(comp);
+  try{actx=new C({latencyHint:'balanced'})}catch(e){actx=new C()}actx._born=performance.now();{const c0=actx,r0=c0.resume.bind(c0),s0=c0.suspend.bind(c0);c0.resume=function(){LAST_RES=performance.now();return r0()};c0.suspend=function(){LAST_RES=performance.now();return s0()}}const comp=actx.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=10;comp.ratio.value=8;comp.attack.value=.003;comp.release.value=.2;comp.connect(actx.destination);master=actx.createGain();master.gain.value=muted?0:.85;master.connect(comp);
   actx.onstatechange=function(){const c=this;if(c!==actx)return;dlog('音: '+c.state);if(c.state==='interrupted')INTR=true;if(c.state!=='running'&&c.state!=='closed'&&gestured&&!document.hidden&&!PAUSED)setTimeout(()=>{if(!ttsBusy())try{c.resume()}catch(e){}},250)};
   bgmGain=actx.createGain();bgmGain.gain.value=.1;bgmGain.connect(master);}
  if(actx.state!=='running'&&!ttsBusy())actx.resume().catch(()=>{});
@@ -1119,24 +1119,30 @@ function pickVoice(lang,g){const vs=TTS.voices.filter(v=>(v.lang||'').toLowerCas
  const F=/female|kyoko|haruka|nanami|ayumi|o-ren|mizuki|sayaka|samantha|karen|moira|zira|aria|jenny|siri|google 日本語/i;
  if(g==='m')return vs.find(v=>M.test(v.name))||vs.find(v=>!F.test(v.name))||vs[0];
  return vs.find(v=>F.test(v.name))||vs.find(v=>!M.test(v.name))||vs[0];}
-var SQ={q:[],cur:null,tm:null},SKIPN=0;let TTS_FAIL=0;const UTTS=[];
+var SQ={q:[],cur:null,tm:null,wt:null},SKIPN=0,LAST_RES=0;let TTS_FAIL=0;const UTTS=[];
 function afterSpeech(){setTimeout(()=>{if(ttsBusy()||PAUSED||document.hidden)return;setSession();
  if(actx&&actx.state!=='running'){try{actx.resume().catch(()=>{})}catch(e){}}
  if(silentEl&&silentEl.paused&&gestured)silentEl.play().catch(()=>{});
- if(bgm.pending&&!bgm.timer){const p=bgm.pending;bgm.pending=null;playBGM(p)}},250)}
+ if(bgm.pending&&!bgm.timer){const p=bgm.pending;bgm.pending=null;playBGM(p)}},700)}
 function sqFinish(u){if(SQ.cur!==u)return;SQ.cur=null;clearTimeout(SQ.tm);if(SQ.q.length)setTimeout(sqPump,40);else afterSpeech()}
-function sqPump(){if(SQ.cur||!SQ.q.length||PAUSED)return;const u=SQ.q.shift();SQ.cur=u;let started=false;
+function sqPump(){if(SQ.cur||!SQ.q.length||PAUSED)return;
+ const w=700-(performance.now()-LAST_RES);if(w>0){clearTimeout(SQ.wt);SQ.wt=setTimeout(sqPump,w+20);return}
+ const u=SQ.q.shift();SQ.cur=u;let started=false;
  u.onstart=()=>{started=true;TTS_FAIL=0;dlog('声 開始: '+u.text)};
  u.onend=()=>sqFinish(u);
  u.onerror=e=>{dlog('声 エラー: '+(e&&e.error)+' '+u.text);if(e&&e.error&&e.error!=='interrupted'&&e.error!=='canceled'){TTS_FAIL++;TTS.unlocked=false}sqFinish(u)};
  try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){}
  try{speechSynthesis.speak(u)}catch(e){sqFinish(u);return}
- const t0=performance.now(),lim=2500+u.text.length*450/(u.rate||1);
+ const t0=performance.now(),lim=1200+u.text.length*300/(u.rate||1),hard=lim*1.6+900;
  const chk=()=>{if(SQ.cur!==u)return;const el=performance.now()-t0;let sp=false;try{sp=speechSynthesis.speaking}catch(e){}
-  if((sp&&el<15000)||el<lim){SQ.tm=setTimeout(chk,500);return}
-  dlog('声 '+(started?'とまった':'始まらず')+': '+u.text);if(!started){TTS_FAIL++;TTS.unlocked=false}try{speechSynthesis.cancel()}catch(e){}sqFinish(u)};
+  if(el<lim||(sp&&el<hard)){SQ.tm=setTimeout(chk,300);return}
+  dlog('声 '+(started?'とまった':'始まらず')+(u._retry?'':'→やり直し')+': '+u.text);
+  try{speechSynthesis.cancel()}catch(e){}
+  if(!u._retry){try{const v=new SpeechSynthesisUtterance(u.text);v.lang=u.lang;if(u.voice)v.voice=u.voice;v.pitch=u.pitch;v.rate=u.rate;v.volume=1;v._retry=true;SQ.q.unshift(v)}catch(e){}}
+  else if(!started){TTS_FAIL++;TTS.unlocked=false}
+  sqFinish(u)};
  SQ.tm=setTimeout(chk,lim)}
-function ttsStop(){SQ.q=[];const u=SQ.cur;SQ.cur=null;clearTimeout(SQ.tm);try{if(TTS.ok)speechSynthesis.cancel()}catch(e){}}
+function ttsStop(){SQ.q=[];clearTimeout(SQ.wt);const u=SQ.cur;SQ.cur=null;clearTimeout(SQ.tm);try{if(TTS.ok)speechSynthesis.cancel()}catch(e){}}
 function say(text,o={}){if(!TTS.ok||muted||PAUSED){dlog('声 スキップ('+(muted?'ミュート':PAUSED?'停止中':'非対応')+'): '+text);return}try{const u=new SpeechSynthesisUtterance(text);u.lang=o.lang||'en-US';const v=pickVoice((o.lang||'en-US').slice(0,2).toLowerCase(),o.g||'m');if(v)u.voice=v;u.pitch=Math.max(.1,Math.min(2,o.pitch??1));u.rate=o.rate??1;u.volume=1;
  if(o.cancel&&(SQ.cur||SQ.q.length)){ttsStop();SQ.q.push(u);SQ.cur={text:'(wait)'};setTimeout(()=>{SQ.cur=null;sqPump()},120)}else{SQ.q.push(u);sqPump()}}catch(e){}}
 const isPastel=()=>{const a=document.getElementById('app');return !!(a&&a.classList.contains('pastel'))};
