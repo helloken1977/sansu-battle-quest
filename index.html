@@ -1222,7 +1222,7 @@ async function cloudInit(){try{
  CLOUD.col=col;push.forEach(k=>cloudQueue(k));
  if(!restored)return;
  RESULTS=store.get('sbk_results',[]);MISS=store.get('sbk_miss',[]);
- applyTheme(store.get('sbk_theme','pop'));
+ applyTheme(store.get('sbk_theme','pop')==='pop'||!window.__userTheme?'pop':store.get('sbk_theme'));store.set('sbk_theme',window.__userTheme?store.get('sbk_theme'):'pop');
  muted=store.get('sbk_mute',false);$('#mute').textContent=muted?'🔇':'🔊';if(master)master.gain.value=muted?0:.85;
  if(autoNewer&&!USER_ACTED){const a=store.get('sbk_auto',null);if(a&&a.G){resume(a);toast('セーブデータを よみこんだよ！')}}
  else if($('#s-top').classList.contains('on'))goTop();
@@ -1415,7 +1415,7 @@ const sayWitch=t=>say(t,{lang:'ja-JP',g:'f',pitch:isPastel()?1.9:1.8,rate:isPast
 document.addEventListener('pointerdown',e=>{unlockAudio();if(e.target.closest&&e.target.closest('button')){SFX.poyon();if(!e.target.closest('.k'))vib(12);else if(navigator.vibrate)vib(12)}if(TTS.ok&&!TTS.unlocked&&!ttsBusy()){TTS.unlocked=true;try{if(speechSynthesis.paused)speechSynthesis.resume();const u=new SpeechSynthesisUtterance(' ');u.volume=0;UTTS.push(u);u.onend=()=>{const i=UTTS.indexOf(u);if(i>=0)UTTS.splice(i,1)};speechSynthesis.speak(u)}catch(e){}}},true);
 const THEMES=[['classic','クラシック','linear-gradient(135deg,#ff1a3c,#0b58f0 55%,#ffd76a)'],['pastel','パステル','linear-gradient(135deg,#ffc2d8,#cfe4ff 55%,#fff3c0)'],['pop','ポップ','linear-gradient(135deg,#ffe600 0 33%,#ff3d9a 33% 66%,#2f6bff 66%)'],['comic','コミック','radial-gradient(#5a3a1033 1.3px,transparent 1.7px) 0 0/6px 6px,linear-gradient(135deg,#f3e2b6,#d8322b 60%,#ffe54a)'],['game','ゲームUI','linear-gradient(135deg,#5560c4,#262c66 55%,#9be15d)'],['retro','レトロ','linear-gradient(135deg,#4fbccc,#f6e3b8 50%,#e0452c)']];
 function applyTheme(t){const a=$('#app');if(!THEMES.some(x=>x[0]===t))t='classic';THEMES.forEach(([k])=>a.classList.remove(k==='pastel'?'pastel':'th-'+k));if(t==='pastel')a.classList.add('pastel');else if(t!=='classic')a.classList.add('th-'+t);$('#theme').textContent='🎨';return t}
-function pickTheme(t){t=applyTheme(t);store.set('sbk_theme',t);SFX.buy();document.querySelectorAll('.thsw').forEach(b=>b.classList.toggle('on',b.dataset.t===t));const n=THEMES.find(x=>x[0]===t)[1];toast(n+' デザインに チェンジ！')}
+function pickTheme(t){window.__userTheme=true;t=applyTheme(t);store.set('sbk_theme',t);SFX.buy();document.querySelectorAll('.thsw').forEach(b=>b.classList.toggle('on',b.dataset.t===t));const n=THEMES.find(x=>x[0]===t)[1];toast(n+' デザインに チェンジ！')}
 function toggleTheme(){SFX.click();const cur=store.get('sbk_theme','pop');modal(`<h3>デザイン チェンジ</h3><div class="thgrid">${THEMES.map(([k,n,bg])=>`<button class="thsw ${k===cur?'on':''}" data-t="${k}" onclick="pickTheme('${k}')"><i style="background:${bg}"></i><span>${n}</span></button>`).join('')}</div>`,[{label:'とじる',cls:'dark',val:0}])}
 function toggleMute(){if(window.__noMute){window.__noMute=false;return}muted=!muted;store.set('sbk_mute',muted);$('#mute').textContent=muted?'🔇':'🔊';if(master)master.gain.value=muted?0:.9;if(muted)ttsStop()}
 
@@ -2368,7 +2368,7 @@ async function congrats(){clearOverlays();show('s-congrats');const box=$('#cg-lo
  $('#epi-modes').innerHTML='<div class="epi-h">ボス とうばつ じょうきょう</div>'+ms.map(m=>`<div class="epi-m ${G.clear[m]?'ok':''}"><i class="hb-ic ${modeCls(m)}">${MICON[m]}</i>${MODE_NAME[m]}<b>${G.clear[m]?'👑 クリア':'のこり'}</b></div>`).join('')+(ms.every(m=>G.clear[m])?'<div class="epi-king">🎉 すべての ボスを たおした！<br>キミこそ 真の 算数キング！</div>':'');
  SFX.sparkle();await sleep(600);$('#epi-next').style.visibility='visible'}
 
-initStatic();applyTheme(store.get('sbk_theme','pop'));{const a=store.get('sbk_auto',null);if(a&&a.G)resume(a);else goTop()}
+initStatic();store.set('sbk_theme','pop');applyTheme('pop');{const a=store.get('sbk_auto',null);if(a&&a.G)resume(a);else goTop()}
 cloudInit();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitAll(document.body));
 </script>
