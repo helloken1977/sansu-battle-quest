@@ -1042,7 +1042,8 @@ button{font-family:inherit;cursor:pointer}
 .srm-i.atk{animation:monAtk .6s}
 .srm-i.wake{animation:srWake .45s ease-out}
 @keyframes srWake{0%{transform:none}35%{transform:translateY(-14%) scale(1.06,.95)}70%{transform:translateY(2%) scale(.97,1.04)}100%{transform:none}}
-.srm.sleep .srm-f img{animation:sleepy 1.4s ease-in-out infinite;filter:brightness(.72) saturate(.65)!important}
+.srm.sleep .srm-f img{filter:brightness(.72) saturate(.65)!important}
+.srm.sleep .srm-i{animation:sleepy 1.4s ease-in-out infinite}
 .srm-fx{position:absolute;inset:0;pointer-events:none}
 .srm-z{position:absolute;right:-20%;top:-6%;width:46%;height:46%;pointer-events:none}
 .srm-z b{position:absolute;font-family:'Dela Gothic One';font-weight:400;line-height:1;color:#8fd0ff;-webkit-text-stroke:2px #0b2a6a;paint-order:stroke fill;text-shadow:0 2px 0 #0b2a6a,0 4px 0 #0b2a6a,0 6px 0 #061640,0 8px 10px rgba(0,0,0,.45);opacity:0;animation:srZ 2.4s ease-out infinite}
@@ -1230,6 +1231,12 @@ button{font-family:inherit;cursor:pointer}
 .tmi img.mimg.t2,.tmi img.mimg.t3,.tmi img.mimg.t4,.tmi img.mimg.boss{filter:none}
 .cc-in img.mimg{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px rgba(255,255,255,.8))}
 .cp-img img.mimg{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 8px #fff) drop-shadow(0 0 16px rgba(255,255,255,.8))}
+
+/* Safari: 子要素がアニメーションすると親の外光が消えるため、ゆれは外光の要素側で動かす */
+#mon .mg img,#monwrap.sleep #mon .mg img{animation:none!important}
+#mon .mg{animation:bob 2.2s ease-in-out infinite;will-change:transform}
+#monwrap.sleep #mon .mg{animation:sleepy 1.2s ease-in-out infinite}
+.srm-f{will-change:transform}
 </style>
 </head>
 <body>
